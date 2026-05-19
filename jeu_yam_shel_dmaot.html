@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>יָם שֶׁל דְּמָעוֹת — Jeu pédagogique</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Frank+Ruhl+Libre:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0d;--card:#161616;--card-hover:#1e1e1e;--border:#2a2a2a;
+  --gold:#c9a84c;--gold-light:#e8c96a;--gold-dim:rgba(201,168,76,0.15);
+  --text:#e8e4dc;--text-muted:#888;
+  --success:#3d7a55;--success-bg:#1a2e22;--error:#8b3a3a;--error-bg:#2a1515;
+  --played-border:#3d7a55;
+  --purple:#7c5cbf;--purple-dim:rgba(124,92,191,0.18);--purple-light:#b49ee8;--purple-bg:#100d1a;
+  --red:#c0392b;--red-dim:rgba(192,57,43,0.15);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;padding:0 0 80px}
+
+/* NAV */
+.nav{display:flex;border-bottom:1px solid var(--border);background:#111;position:sticky;top:0;z-index:100;overflow-x:auto}
+.nav-tab{flex:1;min-width:68px;padding:12px 5px;text-align:center;cursor:pointer;font-size:0.68rem;letter-spacing:0.07em;text-transform:uppercase;color:var(--text-muted);border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.nav-tab.moti-tab{color:var(--purple-light)}
+.nav-tab.moti-tab.active{color:var(--purple-light);border-bottom-color:var(--purple-light)}
+.nav-tab.yt-tab{color:#ff6b6b}
+.nav-tab.yt-tab.active{color:#ff6b6b;border-bottom-color:#ff6b6b}
+.nav-heb{font-family:'Frank Ruhl Libre',serif;font-size:0.92rem;letter-spacing:0;direction:rtl}
+.page{display:none;padding:26px 16px;max-width:780px;margin:0 auto}
+.page.active{display:block}
+
+/* HEADERS */
+.page-header{text-align:center;margin-bottom:28px;padding-bottom:22px;border-bottom:1px solid var(--border)}
+.heb-title{font-family:'Frank Ruhl Libre',serif;font-size:2.2rem;color:var(--gold);direction:rtl;margin-bottom:5px}
+.heb-title.purple{color:var(--purple-light)}
+.heb-title.red{color:#ff6b6b}
+.page-header h2{font-family:'Playfair Display',serif;font-size:0.86rem;font-weight:400;color:var(--text-muted);letter-spacing:0.22em;text-transform:uppercase}
+.sub{font-size:0.78rem;color:var(--text-muted);margin-top:6px;font-style:italic}
+
+/* SCORE */
+.score-bar{display:flex;gap:9px;margin-bottom:22px;flex-wrap:wrap;align-items:center}
+.score-pill{padding:5px 13px;border:1px solid var(--border);border-radius:20px;font-size:0.77rem;color:var(--text-muted)}
+.score-pill span{color:var(--gold);font-weight:500;margin-left:4px}
+.score-pill.streak span{color:#e88c3a}
+.prog-bar{height:2px;background:var(--border);border-radius:2px;margin-bottom:22px;overflow:hidden}
+.prog-fill{height:100%;background:var(--gold);transition:width 0.5s ease}
+.prog-fill.purple{background:var(--purple)}
+
+/* CARDS */
+.q-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:22px;margin-bottom:16px;animation:fadeIn 0.35s ease}
+.q-card.purple-card{border-color:var(--purple)}
+.q-mode{font-size:0.67rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-muted);margin-bottom:11px}
+.q-mode.purple{color:var(--purple-light)}
+.q-fr{text-align:center;font-size:0.98rem;color:var(--text);margin-bottom:5px}
+.audio-btn{display:flex;align-items:center;justify-content:center;margin:9px auto 0;gap:6px;padding:6px 15px;border:1px solid var(--border);border-radius:20px;background:transparent;color:var(--text-muted);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.77rem;transition:all 0.2s}
+.audio-btn:hover{border-color:var(--gold);color:var(--gold)}
+.audio-btn.playing{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.audio-btn.pur:hover{border-color:var(--purple-light);color:var(--purple-light)}
+.audio-btn.pur.playing{border-color:var(--purple-light);color:var(--purple-light);background:var(--purple-dim)}
+
+/* TILES */
+.sent-label{font-size:0.7rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:7px}
+.drop-zone{min-height:52px;background:#111;border:1.5px dashed var(--border);border-radius:6px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:16px;transition:border-color 0.2s;direction:rtl}
+.drop-zone.has-tiles{border-color:#3a3a3a;border-style:solid}
+.drop-zone.correct{border-color:var(--success);background:var(--success-bg)}
+.drop-zone.wrong{border-color:var(--error);background:var(--error-bg)}
+.drop-hint{font-size:0.76rem;color:var(--text-muted);font-style:italic;direction:rtl}
+.tile{display:inline-flex;align-items:center;padding:5px 11px;background:var(--card);border:1px solid #3a3a3a;border-radius:4px;cursor:pointer;font-family:'Frank Ruhl Libre',serif;font-size:1rem;color:var(--gold-light);direction:rtl;transition:all 0.18s;user-select:none;animation:tileIn 0.18s ease}
+.tile:hover{border-color:var(--gold);background:var(--gold-dim);transform:translateY(-1px)}
+.tile.placed{background:var(--gold-dim);border-color:var(--gold)}
+.tile-pool{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;min-height:42px;direction:rtl}
+
+/* CHOICES */
+.choices-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.choice{padding:12px 13px;background:var(--card);border:1px solid var(--border);border-radius:6px;cursor:pointer;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:1.15rem;color:var(--gold-light);direction:rtl;transition:all 0.2s}
+.choice:hover{border-color:var(--gold);background:var(--gold-dim)}
+.choice.pur-choice:hover{border-color:var(--purple-light);background:var(--purple-dim)}
+.choice.correct-choice{background:var(--success-bg);border-color:var(--played-border);color:#7fcc97;cursor:default}
+.choice.wrong-choice{background:var(--error-bg);border-color:var(--error);color:#cc7f7f;cursor:default}
+
+/* LISTEN CHOICES */
+.listen-choices{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+.l-choice{padding:10px 15px;background:var(--card);border:1px solid var(--border);border-radius:5px;cursor:pointer;display:flex;align-items:center;gap:9px;transition:all 0.2s}
+.l-choice:hover{border-color:var(--gold);background:var(--gold-dim)}
+.l-choice.correct-choice{background:var(--success-bg);border-color:var(--played-border)}
+.l-choice.wrong-choice{background:var(--error-bg);border-color:var(--error)}
+.lc-fr{font-size:0.88rem;color:var(--text)}
+.lc-heb{font-family:'Frank Ruhl Libre',serif;font-size:1.02rem;color:var(--text-muted);direction:rtl;margin-left:auto}
+
+/* FEEDBACK */
+.feedback{padding:11px 15px;border-radius:6px;margin-bottom:16px;font-size:0.86rem;animation:fadeIn 0.3s ease}
+.feedback.correct{background:var(--success-bg);border:1px solid var(--played-border);color:#7fcc97}
+.feedback.wrong{background:var(--error-bg);border:1px solid var(--error);color:#cc7f7f}
+.corr-ans{margin-top:4px;direction:rtl;font-family:'Frank Ruhl Libre',serif;font-size:0.98rem;color:var(--text-muted)}
+
+/* BUTTONS */
+.game-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:8px 18px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:4px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.8rem;letter-spacing:0.04em;transition:all 0.2s}
+.btn:hover{border-color:var(--gold);color:var(--gold)}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+.btn-primary{background:var(--gold);color:#0d0d0d;border-color:var(--gold);font-weight:500}
+.btn-primary:hover{background:var(--gold-light);border-color:var(--gold-light);color:#0d0d0d}
+.btn-purple{background:var(--purple);color:#fff;border-color:var(--purple);font-weight:500}
+.btn-purple:hover{background:var(--purple-light);border-color:var(--purple-light);color:#0d0d0d}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red);font-weight:500}
+.btn-red:hover{background:#e74c3c;border-color:#e74c3c}
+.btn-sm{padding:5px 12px;font-size:0.74rem}
+.btn-sh.active{border-color:var(--gold);color:var(--gold)}
+
+/* GAME OVER */
+.game-over{text-align:center;padding:34px 14px;animation:fadeIn 0.5s ease}
+.big-score{font-family:'Playfair Display',serif;font-size:3.6rem;color:var(--gold);margin:12px 0}
+.big-score.purple{color:var(--purple-light)}
+.medal{font-size:2.6rem;margin-bottom:6px}
+.stats-row{display:flex;gap:12px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+.stat-box{padding:12px 18px;background:var(--card);border:1px solid var(--border);border-radius:6px;text-align:center}
+.stat-box .sv{font-size:1.4rem;font-weight:500;color:var(--gold)}
+.stat-box .sv.purple{color:var(--purple-light)}
+.stat-box .sl{font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;margin-top:3px}
+
+/* LISTEN PAGE */
+.listen-controls{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.speed-ctl{display:flex;align-items:center;gap:6px;margin-left:auto}
+.speed-ctl label{font-size:0.76rem;color:var(--text-muted)}
+.speed-ctl select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:4px;font-family:'DM Sans',sans-serif;font-size:0.76rem;cursor:pointer}
+.pb-text{font-size:0.7rem;color:var(--text-muted);text-align:right;margin-bottom:4px}
+.listen-list{display:flex;flex-direction:column;gap:5px}
+.listen-item{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:11px;padding:11px 15px;background:var(--card);border:1px solid var(--border);border-radius:5px;cursor:pointer;transition:all 0.2s}
+.listen-item:hover{border-color:#3a3a3a;background:var(--card-hover)}
+.listen-item.playing{border-color:var(--gold);background:#1a1500}
+.listen-item.played{border-color:var(--played-border);background:var(--success-bg)}
+.li-heb{font-family:'Frank Ruhl Libre',serif;font-size:1.2rem;color:var(--gold-light);direction:rtl}
+.li-fr{font-size:0.8rem;color:var(--text-muted);margin-top:2px}
+.li-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all 0.2s;flex-shrink:0}
+.li-btn:hover{border-color:var(--gold);color:var(--gold)}
+.listen-item.playing .li-btn{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.listen-item.played .li-btn{border-color:var(--played-border);color:#5db87a}
+
+/* SONG PAGE */
+.song-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:12px}
+.strophe-label{font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:9px}
+.song-verse{font-family:'Frank Ruhl Libre',serif;direction:rtl;font-size:1.12rem;color:var(--gold-light);line-height:1.8;cursor:pointer;padding:3px 5px;border-radius:4px;transition:background 0.2s}
+.song-verse:hover,.song-verse.active-verse{background:var(--gold-dim)}
+.song-verse-fr{font-size:0.77rem;color:var(--text-muted);font-style:italic;direction:ltr;text-align:left;margin-bottom:8px;padding:0 5px}
+.song-play-row{margin-bottom:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* links bar in song page */
+.song-links{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.song-link-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:5px;font-size:0.78rem;font-family:'DM Sans',sans-serif;text-decoration:none;border:1px solid;transition:all 0.2s;cursor:pointer}
+.song-link-yt{border-color:#c0392b;color:#ff6b6b;background:rgba(192,57,43,0.1)}
+.song-link-yt:hover{background:rgba(192,57,43,0.25);border-color:#e74c3c}
+.song-link-sh{border-color:#3a5a8a;color:#7aaee8;background:rgba(58,90,138,0.1)}
+.song-link-sh:hover{background:rgba(58,90,138,0.25);border-color:#5a8abf}
+
+/* LEXICON */
+.lex-search{width:100%;padding:8px 13px;background:var(--card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.86rem;margin-bottom:18px}
+.lex-search::placeholder{color:var(--text-muted)}
+.lex-search:focus{outline:none;border-color:var(--gold)}
+.lex-grid{display:flex;flex-direction:column;gap:5px}
+.lex-item{display:grid;grid-template-columns:26px 120px 1fr auto;align-items:start;gap:10px;padding:11px 14px;background:var(--card);border:1px solid var(--border);border-radius:5px;transition:all 0.2s;cursor:pointer}
+.lex-item:hover{border-color:#3a3a3a;background:var(--card-hover)}
+.lex-num{font-size:0.68rem;color:var(--text-muted);text-align:center;padding-top:3px}
+.lex-heb{font-family:'Frank Ruhl Libre',serif;font-size:1.2rem;color:var(--gold-light);direction:rtl;line-height:1.5}
+.lex-info{display:flex;flex-direction:column;gap:2px}
+.lex-fr{font-size:0.86rem;color:var(--text)}
+.lex-translit{font-size:0.72rem;color:var(--text-muted);font-style:italic}
+.lex-audio{width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all 0.2s;flex-shrink:0;margin-top:2px}
+.lex-audio:hover{border-color:var(--gold);color:var(--gold)}
+.lex-audio.playing{border-color:var(--gold);color:var(--gold);background:var(--gold-dim)}
+.cat-badge{display:inline-block;font-size:9px;padding:1px 5px;border-radius:3px;border:1px solid;margin-top:2px}
+.cat-v{background:#1a2500;color:#7ab83a;border-color:#3d6020}
+.cat-n{background:#001a2e;color:#5aace8;border-color:#1a4a7a}
+.cat-adj{background:#1e0d2e;color:#c07aff;border-color:#5a2a8a}
+.cat-prep{background:#2a1800;color:#e8a050;border-color:#7a4a10}
+.cat-expr{background:#2a1a00;color:#ffcc66;border-color:#806600}
+
+/* ===== YOUTUBE PAGE ===== */
+.yt-container{position:relative;padding-bottom:56.25%;height:0;border-radius:8px;overflow:hidden;border:1px solid #c0392b;margin-bottom:20px;background:#000}
+.yt-container iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:none}
+.yt-meta{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:18px 20px;margin-bottom:16px}
+.yt-meta h3{font-family:'Frank Ruhl Libre',serif;font-size:1.4rem;color:var(--gold-light);direction:rtl;margin-bottom:6px}
+.yt-meta .yt-sub{font-size:0.82rem;color:var(--text-muted);margin-bottom:10px}
+.yt-links-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.yt-tip{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:12px 16px;font-size:0.8rem;color:var(--text-muted);line-height:1.6;margin-bottom:12px}
+.yt-tip strong{color:var(--text)}
+.word-highlight-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.word-hl{padding:4px 10px;background:var(--gold-dim);border:1px solid var(--gold);border-radius:20px;font-family:'Frank Ruhl Libre',serif;font-size:1rem;color:var(--gold-light);direction:rtl;cursor:pointer;transition:all 0.2s}
+.word-hl:hover{background:var(--gold);color:#0d0d0d}
+
+/* ===== MOTI PAGE ===== */
+.moti-banner{background:var(--purple-dim);border:1px solid var(--purple);border-radius:8px;padding:13px 16px;margin-bottom:18px;display:flex;align-items:center;gap:13px}
+.moti-banner .mb-icon{font-size:1.5rem}
+.moti-banner h3{font-size:0.92rem;font-weight:500;color:var(--purple-light);margin-bottom:2px}
+.moti-banner p{font-size:0.78rem;color:var(--text-muted)}
+.moti-tabs{display:flex;gap:5px;margin-bottom:16px;flex-wrap:wrap}
+.moti-tab{padding:5px 13px;border-radius:20px;border:1px solid var(--border);font-size:0.76rem;cursor:pointer;color:var(--text-muted);background:var(--card);transition:all 0.2s}
+.moti-tab:hover{border-color:var(--purple);color:var(--purple-light)}
+.moti-tab.active{background:var(--purple);border-color:var(--purple);color:#fff}
+
+/* Flashcard */
+.fc-wrap{perspective:800px;margin-bottom:18px;cursor:pointer}
+.fc{width:100%;min-height:200px;position:relative;transform-style:preserve-3d;transition:transform 0.5s ease}
+.fc.flipped{transform:rotateY(180deg)}
+.fc-face{position:absolute;width:100%;min-height:200px;backface-visibility:hidden;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;border:1px solid}
+.fc-front{background:var(--card);border-color:var(--purple)}
+.fc-back{background:var(--purple-bg);border-color:var(--purple);transform:rotateY(180deg)}
+.fc-heb{font-family:'Frank Ruhl Libre',serif;font-size:2.4rem;color:var(--purple-light);direction:rtl;margin-bottom:6px;text-align:center}
+.fc-translit{font-size:0.9rem;color:var(--text-muted);font-style:italic;margin-bottom:3px}
+.fc-num{font-size:0.68rem;color:var(--text-muted);margin-bottom:10px}
+.fc-fr{font-size:1.2rem;color:var(--text);margin-bottom:6px;text-align:center}
+.fc-morph{font-size:0.76rem;color:var(--text-muted);text-align:center;max-width:420px;line-height:1.5}
+.fc-family{font-family:'Frank Ruhl Libre',serif;font-size:0.9rem;direction:rtl;color:var(--purple-light);margin-top:6px;text-align:center}
+.fc-ex{font-size:0.74rem;direction:rtl;color:var(--purple-light);font-family:'Frank Ruhl Libre',serif;margin-top:7px;padding-top:7px;border-top:0.5px solid var(--border);text-align:center;width:100%}
+.fc-ex-fr{font-size:0.72rem;color:var(--text-muted);font-style:italic;direction:ltr;text-align:center;margin-top:2px}
+.fc-hint{font-size:0.7rem;color:var(--text-muted);margin-top:13px;opacity:0.5}
+
+/* Famille */
+.fam-grid{display:flex;flex-direction:column;gap:6px}
+.fam-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:12px 15px;transition:border-color 0.2s}
+.fam-card:hover{border-color:var(--purple)}
+.fam-header{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.fam-num{font-size:0.68rem;color:var(--text-muted);min-width:18px}
+.fam-main-heb{font-family:'Frank Ruhl Libre',serif;font-size:1.4rem;color:var(--purple-light);direction:rtl}
+.fam-main-fr{font-size:0.82rem;color:var(--text-muted);font-style:italic}
+.fam-racine{font-size:0.66rem;padding:1px 7px;border:1px solid var(--purple);border-radius:3px;color:var(--purple-light);direction:rtl;font-family:'Frank Ruhl Libre',serif;margin-left:auto}
+.fam-aud{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;font-size:9px;transition:all 0.2s;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.fam-aud:hover{border-color:var(--purple-light);color:var(--purple-light)}
+.fam-forms{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.fam-form{display:flex;align-items:center;gap:5px;padding:4px 8px;background:var(--purple-bg);border:1px solid var(--purple);border-radius:4px}
+.fam-form-heb{font-family:'Frank Ruhl Libre',serif;font-size:1rem;color:var(--purple-light);direction:rtl}
+.fam-form-lbl{font-size:0.66rem;color:var(--text-muted)}
+.fam-ex{font-size:0.76rem;color:var(--text-muted);direction:rtl;font-family:'Frank Ruhl Libre',serif;margin-top:5px;padding-top:5px;border-top:0.5px solid var(--border)}
+.fam-ex-fr{font-size:0.72rem;color:var(--text-muted);font-style:italic;direction:ltr;text-align:left;margin-top:2px}
+
+/* Moti quiz */
+.mq-card{background:var(--card);border:1px solid var(--purple);border-radius:8px;padding:20px;margin-bottom:16px;animation:fadeIn 0.35s ease}
+.mq-score-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.mq-pill{padding:4px 12px;border:1px solid var(--border);border-radius:20px;font-size:0.76rem;color:var(--text-muted)}
+.mq-pill span{color:var(--purple-light);font-weight:500;margin-left:4px}
+.mq-prog{height:2px;background:var(--border);border-radius:2px;margin-bottom:16px;overflow:hidden}
+.mq-prog-fill{height:100%;background:var(--purple);transition:width 0.5s}
+.mli-heb{font-family:'Frank Ruhl Libre',serif;font-size:1.15rem;color:var(--purple-light);direction:rtl}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tileIn{from{opacity:0;transform:scale(0.87)}to{opacity:1;transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-tab active" onclick="showPage('game')" id="tab-game">🎮 Jeu</div>
+  <div class="nav-tab yt-tab" onclick="showPage('video')" id="tab-video">▶ Vidéo</div>
+  <div class="nav-tab" onclick="showPage('listen')" id="tab-listen"><span class="nav-heb">שמע</span></div>
+  <div class="nav-tab" onclick="showPage('song')" id="tab-song"><span class="nav-heb">שיר</span></div>
+  <div class="nav-tab" onclick="showPage('lexicon')" id="tab-lexicon">📖 Lex.</div>
+  <div class="nav-tab moti-tab" onclick="showPage('moti')" id="tab-moti">✦ <span class="nav-heb">מוטי</span></div>
+</nav>
+
+<!-- ===== GAME ===== -->
+<div id="page-game" class="page active">
+  <div class="page-header">
+    <div class="heb-title">יָם שֶׁל דְּמָעוֹת</div>
+    <h2>Jeu pédagogique · Zohar Argov</h2>
+    <div class="sub">Mots et phrases tirés de la chanson</div>
+  </div>
+  <div id="game-content"></div>
+</div>
+
+<!-- ===== VIDEO ===== -->
+<div id="page-video" class="page">
+  <div class="page-header">
+    <div class="heb-title red">ים של דמעות</div>
+    <h2>Écouter &amp; regarder</h2>
+    <div class="sub">זוהר ארגוב · Zohar Argov</div>
+  </div>
+
+  <div class="yt-meta">
+    <h3>ים של דמעות — יָם שֶׁל דְּמָעוֹת</h3>
+    <div class="yt-sub">Zohar Argov · Mots : Zmira Hen · Musique : Rafi Gavai</div>
+    <div class="yt-links-row">
+      <a class="song-link-btn song-link-yt" href="https://www.youtube.com/watch?v=QrbFP9JYffE" target="_blank">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>
+        Ouvrir sur YouTube
+      </a>
+      <a class="song-link-btn song-link-sh" href="https://shironet.mako.co.il/artist?type=lyrics&lang=1&prfid=373&wrkid=1592" target="_blank">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        מילים — Shironet
+      </a>
+    </div>
+  </div>
+
+  <!-- YouTube embed -->
+  <div class="yt-container">
+    <iframe
+      src="https://www.youtube.com/embed/QrbFP9JYffE?rel=0&modestbranding=1"
+      title="ים של דמעות — זוהר ארגוב"
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+      allowfullscreen>
+    </iframe>
+  </div>
+
+  <div class="yt-tip">
+    <strong>💡 Conseil pédagogique :</strong> Écoutez la chanson une première fois en entier, puis revenez la réécouter après avoir travaillé le lexique. Cliquez sur les mots ci-dessous pour les entendre prononcés.
+  </div>
+
+  <div class="q-card">
+    <div class="q-mode">Mots-clés de la chanson — cliquez pour écouter</div>
+    <div class="word-highlight-list" id="videoWordList"></div>
+  </div>
+
+  <div class="q-card" style="margin-top:12px">
+    <div class="q-mode">Texte complet sur Shironet</div>
+    <div style="font-size:0.84rem;color:var(--text-muted);margin-bottom:10px;line-height:1.6">
+      Le site <strong style="color:var(--text)">Shironet</strong> est la référence israelienne pour les paroles de chansons hébraïques. La page ci-dessous contient le texte complet, les accords et d'autres interprétations de la chanson.
+    </div>
+    <a class="song-link-btn song-link-sh" href="https://shironet.mako.co.il/artist?type=lyrics&lang=1&prfid=373&wrkid=1592" target="_blank" style="display:inline-flex">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      Ouvrir la page Shironet →
+    </a>
+  </div>
+</div>
+
+<!-- ===== LISTEN ===== -->
+<div id="page-listen" class="page">
+  <div class="page-header">
+    <div class="heb-title">שמע ולמד</div>
+    <h2>Écoute &amp; mémorise · 24 mots</h2>
+  </div>
+  <div class="listen-controls">
+    <button class="btn btn-primary btn-sm" onclick="listenPlayAll()">▶ Lire tout</button>
+    <button class="btn btn-sm" onclick="listenStop()">■ Stop</button>
+    <button class="btn btn-sm" onclick="listenReset()">↺ Reset</button>
+    <div class="speed-ctl"><label>Vitesse :</label>
+      <select id="listenSpeed"><option value="0.6">Lente</option><option value="0.8" selected>Normale</option><option value="1.0">Rapide</option></select>
+    </div>
+  </div>
+  <div class="pb-text" id="listenPbText">0 / 24 écoutés</div>
+  <div class="prog-bar" style="margin-bottom:16px"><div class="prog-fill" id="listenPbFill" style="width:0%"></div></div>
+  <div class="listen-list" id="listenList"></div>
+</div>
+
+<!-- ===== SONG ===== -->
+<div id="page-song" class="page">
+  <div class="page-header">
+    <div class="heb-title">יָם שֶׁל דְּמָעוֹת</div>
+    <h2>Texte complet · Zohar Argov</h2>
+    <div class="sub">מילים: זמירה חן · לחן: רפי גבאי</div>
+  </div>
+  <div class="song-links">
+    <a class="song-link-btn song-link-yt" href="https://www.youtube.com/watch?v=QrbFP9JYffE" target="_blank">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>
+      YouTube
+    </a>
+    <a class="song-link-btn song-link-sh" href="https://shironet.mako.co.il/artist?type=lyrics&lang=1&prfid=373&wrkid=1592" target="_blank">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      Shironet — מילים
+    </a>
+  </div>
+  <div class="song-play-row">
+    <button class="btn btn-primary btn-sm" onclick="songPlayAll()">▶ Lire la chanson</button>
+    <button class="btn btn-sm" onclick="songStop()">■ Stop</button>
+    <div class="speed-ctl"><label>Vitesse :</label>
+      <select id="songSpeed"><option value="0.6">Lente</option><option value="0.8" selected>Normale</option><option value="1.0">Rapide</option></select>
+    </div>
+  </div>
+  <div id="songContent"></div>
+</div>
+
+<!-- ===== LEXICON ===== -->
+<div id="page-lexicon" class="page">
+  <div class="page-header">
+    <div class="heb-title">מִלּוֹן</div>
+    <h2>Lexique complet · 24 mots-clés</h2>
+  </div>
+  <div class="listen-controls" style="margin-bottom:12px;flex-wrap:wrap;gap:7px">
+    <button class="btn btn-primary btn-sm" onclick="lexPlayAll('ordered')">▶ Tout lire</button>
+    <button class="btn btn-sm btn-sh" id="lexSH" onclick="lexPlayAll('heb')">⇄ Hébreu</button>
+    <button class="btn btn-sm btn-sh" id="lexSF" onclick="lexPlayAll('fr')">⇄ Français</button>
+    <button class="btn btn-sm btn-sh" id="lexSM" onclick="lexPlayAll('mix')">⇄ Mixte</button>
+    <button class="btn btn-sm" onclick="lexStop()">■ Stop</button>
+    <div class="speed-ctl"><label>Vitesse :</label>
+      <select id="lexSpeed"><option value="0.6">Lente</option><option value="0.8" selected>Normale</option><option value="1.0">Rapide</option></select>
+    </div>
+    <div class="speed-ctl"><label>Voix FR :</label>
+      <select id="frVoiceSelect"><option value="">Par défaut</option></select>
+    </div>
+  </div>
+  <div id="lexNowPlaying" style="min-height:32px;margin-bottom:9px;text-align:center;font-family:'Frank Ruhl Libre',serif;font-size:1.2rem;color:var(--gold-light);direction:rtl;display:none"></div>
+  <input class="lex-search" type="text" placeholder="Chercher en hébreu, français ou transcription…" oninput="filterLex(this.value)"/>
+  <div class="lex-grid" id="lexGrid"></div>
+</div>
+
+<!-- ===== MOTI ===== -->
+<div id="page-moti" class="page">
+  <div class="page-header">
+    <div class="heb-title purple">רשימת מוטי</div>
+    <h2>Liste spéciale · 13 mots</h2>
+    <div class="sub">Flashcards · Familles morphologiques · Quiz · Écoute</div>
+  </div>
+  <div class="moti-banner">
+    <div class="mb-icon">✦</div>
+    <div>
+      <h3>מוטי — Vocabulaire ciblé de la chanson</h3>
+      <p>13 mots avec formes dérivées, racines sémitiques et exemples du texte</p>
+    </div>
+  </div>
+  <div class="moti-tabs">
+    <button class="moti-tab active" onclick="switchMotiTab('fc')">🃏 Flashcards</button>
+    <button class="moti-tab" onclick="switchMotiTab('fam')">🌿 Familles</button>
+    <button class="moti-tab" onclick="switchMotiTab('quiz')">🎯 Quiz</button>
+    <button class="moti-tab" onclick="switchMotiTab('ecoute')">♪ Écoute</button>
+  </div>
+  <div id="moti-fc-panel"></div>
+  <div id="moti-fam-panel" style="display:none"></div>
+  <div id="moti-quiz-panel" style="display:none"></div>
+  <div id="moti-ecoute-panel" style="display:none"></div>
+</div>
+
+<script>
+// ===================== DONNÉES =====================
+const words=[
+  {heb:"לֵילוֹת",translit:"leilót",fr:"nuits",cat:"n",sentences:[
+    ["אֲרֻכִּים הַלֵּילוֹת מִיּוֹם שֶׁהָלְכָה","Les nuits sont longues depuis qu'elle est partie"],
+    ["הַלֵּילוֹת קָשִׁים בְּלִי אַהֲבָה","Les nuits sont dures sans amour"],
+    ["בַּלֵּילוֹת אֲנִי חוֹשֵׁב עָלֶיהָ","Dans les nuits je pense à elle"]]},
+  {heb:"אָפוֹר",translit:"afór",fr:"gris",cat:"adj",sentences:[
+    ["הָאָבִיב כְּמוֹ הַסְּתָיו כָּל כָּךְ אָפוֹר","Le printemps comme l'automne tellement gris"],
+    ["הַשָּׁמַיִם אֲפוֹרִים הַיּוֹם","Le ciel est gris aujourd'hui"],
+    ["חַיַּי אֲפוֹרִים בְּלָעָדֶיהָ","Ma vie est grise sans elle"]]},
+  {heb:"זִכְרוֹנוֹת",translit:"zikhronót",fr:"souvenirs",cat:"n",sentences:[
+    ["וּבְלֵב זִכְרוֹנוֹת מִן הַסְּתָם כְּבָר שָׁכַחַת","Au fond des souvenirs tu as sûrement déjà oublié"],
+    ["יֵשׁ לִי זִכְרוֹנוֹת יָפִים","J'ai de beaux souvenirs"],
+    ["הַזִּכְרוֹנוֹת נִשְׁאָרִים לְעוֹלָם","Les souvenirs restent pour toujours"]]},
+  {heb:"תְּפִלָּה",translit:"tfilá",fr:"prière",cat:"n",sentences:[
+    ["תְּפִלָּה כַּנָּה שֶׁתַּחֲזֹר","Une prière sincère pour qu'elle revienne"],
+    ["אֲנִי שׁוֹלֵחַ תְּפִלָּה","J'envoie une prière"],
+    ["הַתְּפִלָּה עוֹלָה לַשָּׁמַיִם","La prière monte vers les cieux"]]},
+  {heb:"כַּנָּה",translit:"kaná",fr:"sincère",cat:"adj",sentences:[
+    ["תְּפִלָּה כַּנָּה שֶׁתַּחֲזֹר","Une prière sincère que tu reviennes"],
+    ["הִיא אָמְרָה דְּבָרִים כַּנִּים","Elle a dit des choses sincères"],
+    ["הַאִם אַתָּה כַּן אִיתִּי","Es-tu sincère avec moi"]]},
+  {heb:"יָם",translit:"yam",fr:"mer",cat:"n",sentences:[
+    ["יָם שֶׁל דְּמָעוֹת בִּשְׁתֵּי עֵינַי","Une mer de larmes dans mes deux yeux"],
+    ["הַיָּם עָמֹק וְכָחֹל","La mer est profonde et bleue"],
+    ["שַׂחְתִּי בַּיָּם כָּל הַיּוֹם","J'ai nagé dans la mer toute la journée"]]},
+  {heb:"דְּמָעוֹת",translit:"dma'ót",fr:"larmes",cat:"n",sentences:[
+    ["יָם שֶׁל דְּמָעוֹת בִּשְׁתֵּי עֵינַי","Une mer de larmes dans mes deux yeux"],
+    ["הַדְּמָעוֹת יוֹרְדוֹת עַל לְחָיֶיהָ","Les larmes coulent sur ses joues"],
+    ["אֵין לִי עוֹד דְּמָעוֹת","Je n'ai plus de larmes"]]},
+  {heb:"לִבִּי",translit:"libí",fr:"mon cœur",cat:"n",sentences:[
+    ["לִבִּי זוֹעֵק שׁוּבָה אֵלַי","Mon cœur crie reviens vers moi"],
+    ["לִבִּי שָׁבוּר","Mon cœur est brisé"],
+    ["לִבִּי מְלֵא אַהֲבָה","Mon cœur est plein d'amour"]]},
+  {heb:"זוֹעֵק",translit:"zo'éq",fr:"crie",cat:"v",sentences:[
+    ["לִבִּי זוֹעֵק שׁוּבָה אֵלַי","Mon cœur crie reviens vers moi"],
+    ["הוּא זוֹעֵק מִכְּאֵב","Il crie de douleur"],
+    ["הַיֶּלֶד זוֹעֵק בָּרְחוֹב","L'enfant crie dans la rue"]]},
+  {heb:"שׁוּבָה",translit:"shuváh",fr:"reviens !",cat:"v",sentences:[
+    ["לִבִּי זוֹעֵק שׁוּבָה אֵלַי","Mon cœur crie reviens vers moi"],
+    ["שׁוּבָה הַבַּיְתָה","Reviens à la maison"],
+    ["שׁוּבָה אֵלַי בְּבַקָּשָׁה","Reviens vers moi s'il te plaît"]]},
+  {heb:"קוֹלִי",translit:"kolí",fr:"ma voix",cat:"n",sentences:[
+    ["קוֹלִי שׁוֹבֵר אֶת הַדְּמָמָה","Ma voix brise le silence"],
+    ["קוֹלִי חַלָּשׁ מִבְּכִי","Ma voix est faible de pleurer"],
+    ["אַתְּ שׁוֹמַעַת אֶת קוֹלִי","Tu entends ma voix"]]},
+  {heb:"דְּמָמָה",translit:"dmaná",fr:"silence",cat:"n",sentences:[
+    ["קוֹלִי שׁוֹבֵר אֶת הַדְּמָמָה","Ma voix brise le silence"],
+    ["שׁוֹרֶרֶת דְּמָמָה בַּבַּיִת","Un silence règne dans la maison"],
+    ["אֲנִי אוֹהֵב אֶת דְּמָמַת הַלַּיְלָה","J'aime le silence de la nuit"]]},
+  {heb:"חַדְרִי",translit:"khadrí",fr:"ma chambre",cat:"n",sentences:[
+    ["מָה שׁוֹמֵם הוּא חַדְרִי מִיּוֹם שֶׁעָזַבְתְּ","Comme ma chambre est déserte depuis que tu es partie"],
+    ["חַדְרִי קָטָן אֲבָל נָעִים","Ma chambre est petite mais agréable"],
+    ["חַדְרִי מָלֵא תְּמוּנוֹת שֶׁלָּךְ","Ma chambre est pleine de tes photos"]]},
+  {heb:"שׁוֹמֵם",translit:"shomém",fr:"désert / désolé",cat:"adj",sentences:[
+    ["מָה שׁוֹמֵם הוּא חַדְרִי","Comme ma chambre est déserte"],
+    ["הָרְחוֹב שׁוֹמֵם בַּלַּיְלָה","La rue est déserte la nuit"],
+    ["הַבַּיִת שׁוֹמֵם בְּלָעָדֶיהָ","La maison est désolée sans elle"]]},
+  {heb:"שָׁעוֹן",translit:"sha'ón",fr:"horloge",cat:"n",sentences:[
+    ["הַשָּׁעוֹן שֶׁעַל הַקִּיר לִבּוֹ נָדַם","L'horloge sur le mur son cœur s'est tu"],
+    ["הַשָּׁעוֹן מַרְאֶה שָׁלוֹשׁ","L'horloge montre trois heures"],
+    ["שָׁכַחְתִּי אֶת הַשָּׁעוֹן בַּבַּיִת","J'ai oublié la montre à la maison"]]},
+  {heb:"בּוֹדֵד",translit:"vodéd",fr:"solitaire",cat:"adj",sentences:[
+    ["וּבוֹדֵד בְּפִנָּה הַכִּסֵּא שֶׁאָהַבְתְּ","Et solitaire dans un coin la chaise que tu aimais"],
+    ["הוּא יוֹשֵׁב בּוֹדֵד בַּפַּרְק","Il est assis seul dans le parc"],
+    ["אֲנִי מַרְגִּישׁ בּוֹדֵד בְּלָעָדַיִךְ","Je me sens solitaire sans toi"]]},
+  {heb:"בִּלְעָדַיִךְ",translit:"bil'adáikh",fr:"sans toi",cat:"prep",sentences:[
+    ["בִּלְעָדַיִךְ הָעוֹלָם כֹּה מְיוּתָם","Sans toi le monde est si orphelin"],
+    ["בִּלְעָדַיִךְ אֲנִי אָבוּד","Sans toi je suis perdu"],
+    ["לֹא יָכוֹל לִחְיוֹת בִּלְעָדַיִךְ","Je ne peux pas vivre sans toi"]]},
+  {heb:"עוֹלָם",translit:"olám",fr:"monde",cat:"n",sentences:[
+    ["בִּלְעָדַיִךְ הָעוֹלָם כֹּה מְיוּתָם","Sans toi le monde est si orphelin"],
+    ["הָעוֹלָם גָּדוֹל וְיָפֶה","Le monde est grand et beau"],
+    ["אֲנִי אוֹהֵב אוֹתָךְ מַעַל לַכֹּל","Je t'aime par-dessus tout"]]},
+  {heb:"יַלְדָּתִי",translit:"yaldatí",fr:"ma chérie",cat:"n",sentences:[
+    ["עוֹד אָשׁוּב יַלְדָּתִי אָתָּה כֹּה הִבְטַחְתָּ","Je reviendrai ma chérie tu m'avais promis"],
+    ["יַלְדָּתִי הַיָּפָה","Ma belle chérie"],
+    ["אֲנִי מְחַכֶּה לָךְ יַלְדָּתִי","Je t'attends ma chérie"]]},
+  {heb:"הִבְטַחְתָּ",translit:"hivtákhta",fr:"tu as promis",cat:"v",sentences:[
+    ["אָתָּה כֹּה הִבְטַחְתָּ לָשׁוּב","Tu avais tellement promis de revenir"],
+    ["הוּא הִבְטִיחַ לָבוֹא","Il a promis de venir"],
+    ["הִבְטַחְתָּ וְלֹא בָּאתָ","Tu as promis et tu n'es pas venu"]]},
+  {heb:"חַכִּי",translit:"khakí",fr:"attends !",cat:"v",sentences:[
+    ["רַק חַכִּי וְשֶׁלִּי הִשָּׁאֲרִי","Attends seulement et reste à moi"],
+    ["חַכִּי לִי בַּכְּנִיסָה","Attends-moi à l'entrée"],
+    ["חַכִּי רֶגַע אֶחָד","Attends juste un moment"]]},
+  {heb:"מִכְתָּב",translit:"mikhtáv",fr:"lettre",cat:"n",sentences:[
+    ["רַק מִכְתָּב יְחִידִי לִי שָׁלַחְתָּ","Tu ne m'as envoyé qu'une seule lettre"],
+    ["כָּתַבְתִּי לָךְ מִכְתָּב אָרֹךְ","Je t'ai écrit une longue lettre"],
+    ["הַמִּכְתָּב הִגִּיעַ הַיּוֹם","La lettre est arrivée aujourd'hui"]]},
+  {heb:"דַּפִּים",translit:"dapím",fr:"pages",cat:"n",sentences:[
+    ["הַדַּפִּים דָּהוּ מִזְּמַן גַּם שְׂעָרִי","Les pages ont pâli depuis longtemps et mes cheveux aussi"],
+    ["הַסֵּפֶר מִתְחִיל בְּדַף רִאשׁוֹן","Le livre commence à la première page"],
+    ["קָרַאתִי עֶשְׂרִים דַּפִּים הַיּוֹם","J'ai lu vingt pages aujourd'hui"]]},
+  {heb:"שְׂעָרִי",translit:"se'arí",fr:"mes cheveux",cat:"n",sentences:[
+    ["הַדַּפִּים דָּהוּ מִזְּמַן גַּם שְׂעָרִי","Les pages ont pâli depuis longtemps et mes cheveux aussi"],
+    ["שְׂעָרִי הָפַךְ לָבָן","Mes cheveux sont devenus blancs"],
+    ["הִיא מְלַטֶּפֶת אֶת שְׂעָרִי","Elle caresse mes cheveux"]]}
+];
+
+const songVerses=[
+  {label:"בֵּית א · Premier couplet",lines:[
+    ["אֲרֻכִּים הַלֵּילוֹת מִיּוֹם שֶׁהָלְכָה","Les nuits sont longues depuis le jour où elle est partie"],
+    ["הָאָבִיב כְּמוֹ הַסְּתָיו כָּל כָּךְ אָפוֹר","Le printemps comme l'automne tellement gris"],
+    ["וּבְלֵב זִכְרוֹנוֹת מִן הַסְּתָם כְּבָר שָׁכַחַת","Et au fond des souvenirs tu as sûrement déjà oublié"],
+    ["וּתְפִלָּה תְּפִלָּה כַּנָּה שֶׁתַּחֲזֹר","Et une prière une prière sincère que tu reviennes"]]},
+  {label:"פַּזְמוֹן · Refrain",lines:[
+    ["יָם שֶׁל דְּמָעוֹת בִּשְׁתֵּי עֵינַי","Une mer de larmes dans mes deux yeux"],
+    ["לִבִּי זוֹעֵק שׁוּבָה אֵלַי","Mon cœur crie reviens vers moi"],
+    ["קוֹלִי שׁוֹבֵר אֶת הַדְּמָמָה","Ma voix brise le silence"],
+    ["הֲתִשְׁמַע הֲתִשְׁמַע","Entends-tu entends-tu"]]},
+  {label:"בֵּית ב · Deuxième couplet",lines:[
+    ["מָה שׁוֹמֵם הוּא חַדְרִי מִיּוֹם שֶׁעָזַבְתְּ","Comme ma chambre est déserte depuis le jour où tu es partie"],
+    ["הַשָּׁעוֹן שֶׁעַל הַקִּיר לִבּוֹ נָדַם","L'horloge sur le mur son cœur s'est tu"],
+    ["וּבוֹדֵד בְּפִנָּה הַכִּסֵּא שֶׁאָהַבְתְּ","Et solitaire dans un coin la chaise que tu aimais"],
+    ["בִּלְעָדַיִךְ הָעוֹלָם כֹּה מְיוּתָם","Sans toi le monde est si orphelin"]]},
+  {label:"בֵּית ג · Troisième couplet",lines:[
+    ["עוֹד אָשׁוּב יַלְדָּתִי אָתָּה כֹּה הִבְטַחְתָּ","Je reviendrai ma chérie tu m'avais bien promis"],
+    ["רַק חַכִּי וְשֶׁלִּי הִשָּׁאֲרִי","Attends seulement et reste à moi"],
+    ["עִם הַזְּמַן רַק מִכְתָּב יְחִידִי לִי שָׁלַחְתָּ","Avec le temps tu ne m'as envoyé qu'une seule lettre"],
+    ["הַדַּפִּים דָּהוּ מִזְּמַן גַּם שְׂעָרִי","Les pages ont pâli depuis longtemps et mes cheveux aussi"]]}
+];
+
+const motiList=[
+  {num:1,heb:"אָפוֹר",translit:"afór",fr:"gris / morne",cat:"adj",racine:"א-פ-ר",morph:"Adj. masc. sg. Fém. : אֲפוּרָה · Pl. m. : אֲפוֹרִים · Pl. f. : אֲפוּרוֹת",forms:[{h:"אָפוֹר",l:"masc. sg."},{h:"אֲפוּרָה",l:"fém. sg."},{h:"אֲפוֹרִים",l:"pl. m."}],example:["הָאָבִיב כְּמוֹ הַסְּתָיו כָּל כָּךְ אָפוֹר","Le printemps comme l'automne tellement gris"]},
+  {num:2,heb:"זִכְרוֹנוֹת",translit:"zikhronót",fr:"souvenirs",cat:"n",racine:"ז-כ-ר",morph:"Nom masc. pl. (sg. זִכָּרוֹן). Racine ז-כ-ר = se souvenir. Famille : זָכַר · לִזְכֹּר · זִכָּרוֹן",forms:[{h:"זִכָּרוֹן",l:"sg."},{h:"זִכְרוֹנוֹת",l:"pl."},{h:"לִזְכֹּר",l:"infinitif"},{h:"זָכַר",l:"passé 3m"}],example:["וּבְלֵב זִכְרוֹנוֹת מִן הַסְּתָם כְּבָר שָׁכַחַת","Au fond des souvenirs tu as sûrement déjà oublié"]},
+  {num:3,heb:"מִן הַסְּתָם",translit:"min ha-stam",fr:"sûrement / évidemment",cat:"expr",racine:"ס-ת-מ",morph:"Expression figée (registre familier). Litt. : de l'ordinaire. Équiv. : forcément, j'imagine. Forme libre : סְתָם = ordinaire / banal.",forms:[{h:"מִן הַסְּתָם",l:"expression"},{h:"סְתָם",l:"ordinaire"}],example:["מִן הַסְּתָם כְּבָר שָׁכַחַת","Tu as sûrement déjà oublié"]},
+  {num:4,heb:"כַּן / כַּנָּה",translit:"kan / kaná",fr:"sincère / honnête",cat:"adj",racine:"כ-נ-נ",morph:"Adj. Masc. : כַּן · Fém. : כַּנָּה · Pl. m. : כֵּנִים · Pl. f. : כֵּנוֹת. Nom : כֵּנוּת (sincérité).",forms:[{h:"כַּן",l:"masc."},{h:"כַּנָּה",l:"fém."},{h:"כֵּנִים",l:"pl. m."},{h:"כֵּנוּת",l:"sincérité"}],example:["תְּפִלָּה כַּנָּה שֶׁתַּחֲזֹר","Une prière sincère que tu reviennes"]},
+  {num:5,heb:"זוֹעֵק",translit:"zo'éq",fr:"crie / qui crie",cat:"v",racine:"ז-ע-ק",morph:"Qal participe actif masc. sg. = présent continu. Passé : זָעַק · Futur : יִזְעַק · Inf. : לִזְעֹק",forms:[{h:"זוֹעֵק",l:"présent m."},{h:"זָעַק",l:"passé 3m"},{h:"יִזְעַק",l:"futur"},{h:"לִזְעֹק",l:"infinitif"}],example:["לִבִּי זוֹעֵק שׁוּבָה אֵלַי","Mon cœur crie reviens vers moi"]},
+  {num:6,heb:"הַדְּמָמָה",translit:"ha-dmaná",fr:"le silence",cat:"n",racine:"ד-מ-מ",morph:"Nom fém. défini. Famille ד-מ-מ : דָּמַם (se taire, Qal) · נָדַם (s'est tu, Nifal) · דּוֹמֵם (inanimé) · דֻּמִיָּה (silence solennel).",forms:[{h:"דְּמָמָה",l:"silence"},{h:"דָּמַם",l:"Qal passé"},{h:"נָדַם",l:"Nifal passé"},{h:"דֻּמִיָּה",l:"silence solennel"}],example:["קוֹלִי שׁוֹבֵר אֶת הַדְּמָמָה","Ma voix brise le silence"]},
+  {num:7,heb:"הֲתִשְׁמַע",translit:"ha-tishma",fr:"entends-tu ?",cat:"v",racine:"ש-מ-ע",morph:"הֲ interrogatif + תִּשְׁמַע (Qal futur 2f sg.). Famille ש-מ-ע : שָׁמַע · שׁוֹמֵעַ · לִשְׁמֹעַ · שְׁמִיעָה (audition).",forms:[{h:"שָׁמַע",l:"passé 3m"},{h:"שׁוֹמֵעַ",l:"présent"},{h:"לִשְׁמֹעַ",l:"infinitif"},{h:"הֲתִשְׁמַע",l:"question 2f"}],example:["הֲתִשְׁמַע הֲתִשְׁמַע","Entends-tu entends-tu"]},
+  {num:8,heb:"נָדַם / דָּמַם / דֻּמִיָּה",translit:"nadám / damám / dumiyá",fr:"s'est tu / silence absolu",cat:"v",racine:"ד-מ-מ",morph:"נָדַם = Nifal passé 3m (s'est arrêté). דָּמַם = Qal passé (se taire). דֻּמִיָּה = silence absolu. דּוֹמֵם = inanimé.",forms:[{h:"נָדַם",l:"Nifal 3m"},{h:"דָּמַם",l:"Qal 3m"},{h:"דּוֹמֵם",l:"inanimé"},{h:"דֻּמִיָּה",l:"silence solennel"}],example:["הַשָּׁעוֹן שֶׁעַל הַקִּיר לִבּוֹ נָדַם","L'horloge sur le mur son cœur s'est tu"]},
+  {num:9,heb:"פִּנָּה",translit:"piná",fr:"coin / angle",cat:"n",racine:"פ-נ-נ",morph:"Nom fém. sg. (pl. פִּנּוֹת). בְּפִנָּה = dans un coin. Lié à פָּנָה (se tourner) · פָּנִים (visage).",forms:[{h:"פִּנָּה",l:"sg."},{h:"פִּנּוֹת",l:"pl."},{h:"בְּפִנָּה",l:"dans un coin"},{h:"פִּנַּת רְחוֹב",l:"coin de rue"}],example:["וּבוֹדֵד בְּפִנָּה הַכִּסֵּא שֶׁאָהַבְתְּ","Et solitaire dans un coin la chaise que tu aimais"]},
+  {num:10,heb:"בִּלְעָדַיִךְ",translit:"bil'adáikh",fr:"sans toi (fém.)",cat:"prep",racine:"—",morph:"Prép. figée בִּלְעָדֵי + suf. pers. : בִּלְעָדַי (sans moi) · בִּלְעָדֶיךָ (sans toi m.) · בִּלְעָדַיִךְ (sans toi f.) · בִּלְעָדֵינוּ (sans nous).",forms:[{h:"בִּלְעָדַי",l:"sans moi"},{h:"בִּלְעָדֶיךָ",l:"sans toi m."},{h:"בִּלְעָדַיִךְ",l:"sans toi f."},{h:"בִּלְעָדֵינוּ",l:"sans nous"}],example:["בִּלְעָדַיִךְ הָעוֹלָם כֹּה מְיוּתָם","Sans toi le monde est si orphelin"]},
+  {num:11,heb:"מְיוּתָם",translit:"meyutám",fr:"orphelin / abandonné",cat:"adj",racine:"י-ת-מ",morph:"Piel passif masc. sg. Famille י-ת-מ : יָתוֹם (orphelin) · יְתוֹמָה (fém.) · יְתָמִים (pl.) · יִתּוּם (état).",forms:[{h:"יָתוֹם",l:"orphelin m."},{h:"יְתוֹמָה",l:"orpheline f."},{h:"יְתָמִים",l:"pl."},{h:"מְיוּתָם",l:"rendu orphelin"}],example:["בִּלְעָדַיִךְ הָעוֹלָם כֹּה מְיוּתָם","Sans toi le monde est si orphelin"]},
+  {num:12,heb:"דַּף / דַּפִּים / לְדַפְדֵּף",translit:"daf / dapím / ledafdéf",fr:"page / pages / feuilleter",cat:"n",racine:"ד-פ-פ",morph:"דַּף = nom masc. sg. דַּפִּים = pl. לְדַפְדֵּף = Pilel (feuilleter). דַּפְדְּפָן = navigateur web.",forms:[{h:"דַּף",l:"sg."},{h:"דַּפִּים",l:"pl."},{h:"לְדַפְדֵּף",l:"feuilleter"},{h:"דַּפְדְּפָן",l:"navigateur"}],example:["הַדַּפִּים דָּהוּ מִזְּמַן גַּם שְׂעָרִי","Les pages ont pâli depuis longtemps et mes cheveux aussi"]},
+  {num:13,heb:"דָּהוּ",translit:"dahú",fr:"ont pâli / se sont estompés",cat:"v",racine:"ד-ה-ה",morph:"Qal passé 3m pl. Racine ד-ה-ה = pâlir, s'estomper. Présent : דָּהֶה (m.) · דָּהָה (f.). Nom : דֵּהוּי.",forms:[{h:"דָּהָה",l:"passé 3f"},{h:"דָּהוּ",l:"passé 3pl."},{h:"דָּהֶה",l:"présent m."},{h:"דֵּהוּי",l:"décoloration"}],example:["הַדַּפִּים דָּהוּ מִזְּמַן","Les pages ont pâli depuis longtemps"]}
+];
+
+// ===================== AUDIO =====================
+let hVoice=null,frVoices=[];
+function loadVoices(){const vs=speechSynthesis.getVoices();hVoice=vs.find(v=>v.lang==='he-IL')||vs.find(v=>v.lang.startsWith('he'))||null;frVoices=vs.filter(v=>v.lang.startsWith('fr'));const sel=document.getElementById('frVoiceSelect');if(sel&&frVoices.length){const c=sel.value;sel.innerHTML='<option value="">Par défaut</option>';frVoices.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=v.name;if(v.name===c)o.selected=true;sel.appendChild(o);});}}
+if('speechSynthesis'in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+function speak(t,r=0.8){return new Promise(res=>{speechSynthesis.cancel();setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';u.rate=r;if(hVoice)u.voice=hVoice;u.onend=u.onerror=res;speechSynthesis.speak(u);},80);});}
+function speakFr(t,r=0.8){return new Promise(res=>{speechSynthesis.cancel();setTimeout(()=>{const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=r;const s=document.getElementById('frVoiceSelect');if(s&&s.value!==''&&frVoices[+s.value])u.voice=frVoices[+s.value];u.onend=u.onerror=res;speechSynthesis.speak(u);},80);});}
+function e(s){return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}
+
+// ===================== NAV =====================
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.nav-tab').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.getElementById('tab-'+p).classList.add('active');}
+
+// ===================== GAME =====================
+let gQ=[],gI=0,score=0,streak=0,maxS=0,corr=0;
+const ROUNDS=24;
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=0|Math.random()*(i+1);[b[i],b[j]]=[b[j],b[i]]}return b;}
+function startGame(){gQ=shuffle([...words]).map((w,i)=>({word:w,mode:i%3,si:0|Math.random()*3}));gI=0;score=0;streak=0;maxS=0;corr=0;renderRound();}
+
+function renderRound(){
+  const gc=document.getElementById('game-content');
+  if(gI>=ROUNDS){renderOver();return;}
+  const r=gQ[gI],pct=0|gI/ROUNDS*100;
+  let h=`<div class="score-bar"><div class="score-pill">Score<span id="sv">${score}</span></div><div class="score-pill streak">Série<span id="stv">${streak}</span></div><div class="score-pill">Q<span>${gI+1}/${ROUNDS}</span></div></div><div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>`;
+  if(r.mode===0)h+=buildTile(r);else if(r.mode===1)h+=buildChoose(r);else h+=buildListen(r);
+  gc.innerHTML=h;
+  setTimeout(()=>playQ(r.mode===0?r.word.sentences[r.si][0]:r.word.heb),300);
+  if(r.mode===0)setTimeout(initPool,80);
+}
+
+// TILE
+function buildTile(r){
+  const w=r.word,s=w.sentences[r.si],hw=s[0].split(' ');
+  window._ts={correct:hw,placed:[],pool:[...shuffle(hw)],sent:s};
+  return `<div class="q-card"><div class="q-mode">Mode Phrases — Reconstituez la phrase</div><div class="q-fr" style="font-size:1.05rem">${s[1]}</div><div style="font-size:0.76rem;color:var(--text-muted);text-align:center;margin-top:3px">${w.fr} · <em>${w.translit}</em></div><button class="audio-btn" id="qab" onclick="playQ('${e(s[0])}')">▶ Écouter</button></div><div class="sent-label">Votre phrase (droite → gauche) :</div><div class="drop-zone" id="dz"><span class="drop-hint">← cliquez les tuiles dans l'ordre</span></div><div class="sent-label">Tuiles disponibles :</div><div class="tile-pool" id="tp"></div><div id="fb"></div><div class="game-actions"><button class="btn btn-primary" onclick="checkTile()">Vérifier</button><button class="btn btn-sm" onclick="clearZone()">Effacer</button><button class="btn btn-sm" onclick="skip()">Passer →</button></div>`;
+}
+function initPool(){
+  const st=window._ts,tp=document.getElementById('tp');if(!tp)return;tp.innerHTML='';
+  st.pool.forEach((t,i)=>{if(t!==null){const el=document.createElement('div');el.className='tile';el.textContent=t;el.onclick=()=>{if(st.pool[i]===null)return;st.pool[i]=null;st.placed.push({w:t,i});refreshTile();};tp.appendChild(el);}});
+}
+function refreshTile(){
+  const st=window._ts,tp=document.getElementById('tp'),dz=document.getElementById('dz');if(!tp||!dz)return;
+  tp.innerHTML='';st.pool.forEach((t,i)=>{if(t!==null){const el=document.createElement('div');el.className='tile';el.textContent=t;el.onclick=()=>{st.pool[i]=null;st.placed.push({w:t,i});refreshTile();};tp.appendChild(el);}});
+  dz.innerHTML='';dz.className='drop-zone'+(st.placed.length?' has-tiles':'');
+  if(!st.placed.length){const h=document.createElement('span');h.className='drop-hint';h.textContent='← cliquez les tuiles dans l\'ordre';dz.appendChild(h);}
+  st.placed.forEach((item,pi)=>{const el=document.createElement('div');el.className='tile placed';el.textContent=item.w;el.onclick=()=>{st.pool[item.i]=item.w;st.placed.splice(pi,1);refreshTile();};dz.appendChild(el);});
+}
+function clearZone(){const st=window._ts;st.placed.forEach(it=>st.pool[it.i]=it.w);st.placed=[];refreshTile();}
+function checkTile(){
+  const st=window._ts;if(!st.placed.length)return;
+  const user=st.placed.map(p=>p.w).join(' '),ok=user===st.correct.join(' ');
+  const fb=document.getElementById('fb'),dz=document.getElementById('dz');
+  document.querySelectorAll('.game-actions .btn').forEach(b=>b.disabled=true);
+  if(ok){dz.className='drop-zone correct';fb.className='feedback correct';fb.innerHTML='✓ Excellent !';score+=10;streak++;if(streak>maxS)maxS=streak;corr++;}
+  else{dz.className='drop-zone wrong';dz.style.animation='shake 0.3s ease';fb.className='feedback wrong';fb.innerHTML=`✗ <div class="corr-ans">${st.correct.join(' ')}</div><div style="font-size:0.74rem;color:var(--text-muted);margin-top:3px;direction:ltr">${st.sent[1]}</div>`;streak=0;}
+  updSc();setTimeout(()=>nextR(),2400);
+}
+
+// CHOOSE
+function buildChoose(r){
+  const w=r.word,ds=shuffle(words.filter(x=>x.heb!==w.heb)).slice(0,3),cs=shuffle([w,...ds]);
+  const h=cs.map(c=>`<div class="choice" onclick="checkCh('${e(c.heb)}','${e(w.heb)}')">${c.heb}<div style="font-size:0.68rem;color:var(--text-muted);font-family:'DM Sans',sans-serif;margin-top:2px">${c.translit}</div></div>`).join('');
+  return `<div class="q-card"><div class="q-mode">Mode Vocabulaire — Quel mot hébreu ?</div><div class="q-fr" style="font-size:1.3rem;font-weight:500">${w.fr}</div><button class="audio-btn" id="qab" onclick="playQ('${e(w.heb)}')">▶ Écouter</button></div><div class="choices-grid">${h}</div><div id="fb"></div><div class="game-actions"><button class="btn btn-sm" onclick="skip()">Passer →</button></div>`;
+}
+function checkCh(chosen,correct){
+  document.querySelectorAll('#game-content .choice').forEach(el=>{el.onclick=null;const h=el.childNodes[0].textContent.trim();if(h===correct)el.className='choice correct-choice';else if(h===chosen&&chosen!==correct)el.className='choice wrong-choice';});
+  const ok=chosen===correct,fb=document.getElementById('fb');fb.className='feedback '+(ok?'correct':'wrong');fb.textContent=ok?'✓ Bravo !':'✗ Ce n\'était pas le bon mot.';
+  if(ok){score+=10;streak++;if(streak>maxS)maxS=streak;corr++;}else streak=0;
+  updSc();setTimeout(()=>nextR(),1800);
+}
+
+// LISTEN
+function buildListen(r){
+  const w=r.word,ds=shuffle(words.filter(x=>x.fr!==w.fr)).slice(0,3),cs=shuffle([w,...ds]);
+  const h=cs.map(c=>`<div class="l-choice" onclick="checkLi('${e(c.fr)}','${e(w.fr)}')"><span class="lc-fr">${c.fr}</span><span class="lc-heb">${c.heb}</span></div>`).join('');
+  return `<div class="q-card"><div class="q-mode">Mode Écoute — Identifiez le mot</div><button class="audio-btn playing" id="qab" onclick="playQ('${e(w.heb)}')">♪ Réécouter</button><div style="text-align:center;font-size:0.8rem;color:var(--text-muted);margin-top:6px">Choisissez la traduction :</div></div><div class="listen-choices">${h}</div><div id="fb"></div><div class="game-actions"><button class="btn btn-sm" onclick="skip()">Passer →</button></div>`;
+}
+function checkLi(chosen,correct){
+  document.querySelectorAll('#game-content .l-choice').forEach(el=>{el.onclick=null;const fr=el.querySelector('.lc-fr').textContent;if(fr===correct)el.className='l-choice correct-choice';else if(fr===chosen&&chosen!==correct)el.className='l-choice wrong-choice';});
+  const ok=chosen===correct,fb=document.getElementById('fb');fb.className='feedback '+(ok?'correct':'wrong');fb.textContent=ok?'✓ Parfait !':'✗ Ce n\'était pas ça.';
+  if(ok){score+=10;streak++;if(streak>maxS)maxS=streak;corr++;}else streak=0;
+  updSc();setTimeout(()=>nextR(),1800);
+}
+
+function playQ(h){const b=document.getElementById('qab');if(b)b.classList.add('playing');speak(h).then(()=>{if(b)b.classList.remove('playing');});}
+function updSc(){const a=document.getElementById('sv'),b=document.getElementById('stv');if(a)a.textContent=score;if(b)b.textContent=streak;}
+function nextR(){gI++;renderRound();}
+function skip(){streak=0;nextR();}
+function renderOver(){
+  const pct=0|corr/ROUNDS*100;let m='📚';if(pct>=90)m='🏆';else if(pct>=70)m='🥇';else if(pct>=50)m='🥈';
+  document.getElementById('game-content').innerHTML=`<div class="game-over"><div class="medal">${m}</div><div style="font-family:'Playfair Display',serif;font-size:0.95rem;color:var(--text-muted);letter-spacing:0.2em;text-transform:uppercase">Score final</div><div class="big-score">${score}</div><div class="stats-row"><div class="stat-box"><div class="sv">${corr}/${ROUNDS}</div><div class="sl">Réponses correctes</div></div><div class="stat-box"><div class="sv">${pct}%</div><div class="sl">Réussite</div></div><div class="stat-box"><div class="sv">${maxS}</div><div class="sl">Série max</div></div></div><div class="game-actions" style="justify-content:center;margin-top:10px"><button class="btn btn-primary" onclick="startGame()">↺ Rejouer</button><button class="btn" onclick="showPage('video')">▶ Réécouter</button><button class="btn" onclick="showPage('moti')">✦ Liste מוטי</button></div></div>`;
+}
+
+// ===================== VIDEO PAGE =====================
+function buildVideoWordList(){
+  const c=document.getElementById('videoWordList');if(!c)return;c.innerHTML='';
+  words.forEach(w=>{const d=document.createElement('div');d.className='word-hl';d.textContent=w.heb;d.title=w.fr+' · '+w.translit;d.onclick=()=>speak(w.heb,0.8);c.appendChild(d);});
+}
+
+// ===================== LISTEN PAGE =====================
+let lsPlayed=new Set(),lsPlaying=false,lsStop=false;
+function buildListenPage(){
+  const ll=document.getElementById('listenList');ll.innerHTML='';
+  words.forEach((w,i)=>{const d=document.createElement('div');d.className='listen-item';d.id='li-'+i;d.onclick=()=>lsOne(i);d.innerHTML=`<div style="font-size:0.68rem;color:var(--text-muted);text-align:center">${String(i+1).padStart(2,'0')}</div><div><div class="li-heb">${w.heb}</div><div class="li-fr">${w.fr} · <em>${w.translit}</em></div></div><button class="li-btn" onclick="event.stopPropagation();lsOne(${i})">▶</button>`;ll.appendChild(d);});
+  lsUpdPb();
+}
+function lsSet(i,s){const el=document.getElementById('li-'+i);if(!el)return;const b=el.querySelector('.li-btn');el.className='listen-item'+(s==='playing'?' playing':s==='played'?' played':'');b.textContent=s==='playing'?'♪':s==='played'?'✓':'▶';}
+function lsUpdPb(){const c=lsPlayed.size;document.getElementById('listenPbFill').style.width=(c/words.length*100)+'%';document.getElementById('listenPbText').textContent=`${c} / ${words.length} écoutés`;}
+async function lsOne(i){speechSynthesis.cancel();lsSet(i,'playing');await speak(words[i].heb,parseFloat(document.getElementById('listenSpeed').value));lsPlayed.add(i);lsSet(i,'played');lsUpdPb();}
+async function listenPlayAll(){if(lsPlaying)return;lsPlaying=true;lsStop=false;const spd=parseFloat(document.getElementById('listenSpeed').value);for(let i=0;i<words.length;i++){if(lsStop)break;lsSet(i,'playing');document.getElementById('li-'+i).scrollIntoView({behavior:'smooth',block:'nearest'});await speak(words[i].heb,spd);if(!lsStop){lsPlayed.add(i);lsSet(i,'played');lsUpdPb();}await new Promise(r=>setTimeout(r,500));}lsPlaying=false;}
+function listenStop(){lsStop=true;lsPlaying=false;speechSynthesis.cancel();words.forEach((_,i)=>lsSet(i,lsPlayed.has(i)?'played':''));}
+function listenReset(){listenStop();lsPlayed.clear();words.forEach((_,i)=>lsSet(i,''));lsUpdPb();}
+
+// ===================== SONG PAGE =====================
+let spPlay=false,spStop=false;
+function buildSongPage(){
+  const sc=document.getElementById('songContent');sc.innerHTML='';
+  songVerses.forEach((st,si)=>{const c=document.createElement('div');c.className='song-card';c.innerHTML=`<div class="strophe-label">${st.label}</div>`;st.lines.forEach((ln,li)=>{const d=document.createElement('div');d.innerHTML=`<div class="song-verse" id="sv-${si}-${li}" onclick="spVerse('${e(ln[0])}')">${ln[0]}</div><div class="song-verse-fr">${ln[1]}</div>`;c.appendChild(d);});sc.appendChild(c);});
+}
+function spVerse(t){speak(t,parseFloat(document.getElementById('songSpeed').value));}
+async function songPlayAll(){if(spPlay){songStop();return;}spPlay=true;spStop=false;const spd=parseFloat(document.getElementById('songSpeed').value);for(let si=0;si<songVerses.length;si++){for(let li=0;li<songVerses[si].lines.length;li++){if(spStop)break;const el=document.getElementById('sv-'+si+'-'+li);if(el){el.classList.add('active-verse');el.scrollIntoView({behavior:'smooth',block:'nearest'});}await speak(songVerses[si].lines[li][0],spd);if(el)el.classList.remove('active-verse');await new Promise(r=>setTimeout(r,350));}if(spStop)break;await new Promise(r=>setTimeout(r,650));}spPlay=false;}
+function songStop(){spStop=true;spPlay=false;speechSynthesis.cancel();document.querySelectorAll('.song-verse').forEach(el=>el.classList.remove('active-verse'));}
+
+// ===================== LEXICON =====================
+const catL={n:"nom",v:"verbe",adj:"adjectif",prep:"prép.",expr:"expression"};
+function buildLexicon(){renderLex(words);}
+function renderLex(list){
+  const g=document.getElementById('lexGrid');g.innerHTML='';
+  list.forEach(w=>{const num=String(words.indexOf(w)+1).padStart(2,'0');const d=document.createElement('div');d.className='lex-item';const cat=w.cat||'n';d.innerHTML=`<div class="lex-num">${num}</div><div class="lex-heb">${w.heb}</div><div class="lex-info"><div class="lex-fr">${w.fr}</div><div class="lex-translit">${w.translit}</div><span class="cat-badge cat-${cat}">${catL[cat]||cat}</span><div style="margin-top:4px;font-size:0.73rem;color:var(--text-muted);direction:rtl">${w.sentences[0][0]}</div><div style="font-size:0.73rem;color:var(--text-muted);font-style:italic">${w.sentences[0][1]}</div></div><button class="lex-audio" data-heb="${w.heb}">▶</button>`;const b=d.querySelector('.lex-audio');b.addEventListener('click',ev=>{ev.stopPropagation();speakLex(w.heb,b);});d.addEventListener('click',()=>speakLex(w.heb,b));g.appendChild(d);});
+}
+function speakLex(h,b){document.querySelectorAll('.lex-audio').forEach(x=>{x.classList.remove('playing');x.textContent='▶';});if(b){b.classList.add('playing');b.textContent='♪';}speak(h).then(()=>{if(b){b.classList.remove('playing');b.textContent='▶';}});}
+function filterLex(q){const lq=q.toLowerCase().trim();if(!lq){renderLex(words);return;}renderLex(words.filter(w=>w.heb.includes(q)||w.fr.toLowerCase().includes(lq)||w.translit.toLowerCase().includes(lq)||w.sentences.some(s=>s[0].includes(q)||s[1].toLowerCase().includes(lq))));}
+
+let lxPlay=false,lxStop=false;
+function lexSAB(m){['lexSH','lexSF','lexSM'].forEach(id=>{const b=document.getElementById(id);if(b)b.classList.remove('active');});const mp={heb:'lexSH',fr:'lexSF',mix:'lexSM'};if(mp[m]){const b=document.getElementById(mp[m]);if(b)b.classList.add('active');}}
+function lexShowNow(t,isFr){const el=document.getElementById('lexNowPlaying');if(!el)return;el.style.display='block';el.style.direction=isFr?'ltr':'rtl';el.style.fontStyle=isFr?'italic':'normal';el.style.fontSize=isFr?'0.92rem':'1.2rem';el.style.color=isFr?'var(--text-muted)':'var(--gold-light)';el.textContent=t;}
+function lexHideNow(){const el=document.getElementById('lexNowPlaying');if(el)el.style.display='none';}
+async function lexPlayAll(mode){if(lxPlay){lexStop();return;}lxPlay=true;lxStop=false;lexSAB(mode);const spd=parseFloat(document.getElementById('lexSpeed').value);const list=mode==='ordered'?[...words]:shuffle([...words]);for(let i=0;i<list.length;i++){if(lxStop)break;const w=list[i];const db=document.querySelector(`.lex-audio[data-heb="${w.heb}"]`);document.querySelectorAll('.lex-audio').forEach(b=>{b.classList.remove('playing');b.textContent='▶';});const sayFr=(mode==='fr')||(mode==='mix'&&i%2===0);if(db){db.classList.add('playing');db.textContent='♪';db.closest('.lex-item').scrollIntoView({behavior:'smooth',block:'nearest'});}if(sayFr){lexShowNow(w.fr,true);await speakFr(w.fr,spd);}else{lexShowNow(w.heb,false);await speak(w.heb,spd);}if(db){db.classList.remove('playing');db.textContent='▶';}if(!lxStop)await new Promise(r=>setTimeout(r,mode==='ordered'?530:1050));}lxPlay=false;lexHideNow();lexSAB(null);}
+function lexStop(){lxStop=true;lxPlay=false;speechSynthesis.cancel();document.querySelectorAll('.lex-audio').forEach(b=>{b.classList.remove('playing');b.textContent='▶';});lexHideNow();lexSAB(null);}
+
+// ===================== MOTI PAGE =====================
+let curMT='fc',fcIdx=0,fcFlipped=false;
+let mqQ=[],mqI=0,mqSc=0,mqStr=0,mqCorr=0;
+let mliPlayed=new Set(),mliPlaying=false,mliStop=false;
+
+function switchMotiTab(tab){
+  curMT=tab;
+  const tabs=document.querySelectorAll('.moti-tab'),order=['fc','fam','quiz','ecoute'];
+  tabs.forEach((t,i)=>t.classList.toggle('active',order[i]===tab));
+  order.forEach(t=>{document.getElementById('moti-'+t+'-panel').style.display=t===tab?'block':'none';});
+  if(tab==='fc')renderFC();else if(tab==='fam')renderFam();else if(tab==='quiz')startMQ();else renderMListen();
+}
+
+// FLASHCARDS
+function renderFC(){
+  const p=document.getElementById('moti-fc-panel'),m=motiList[fcIdx];fcFlipped=false;
+  const hb=m.heb.split('/')[0].trim();
+  p.innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:13px;flex-wrap:wrap"><button class="btn btn-sm" onclick="fcGo(-1)">← Préc.</button><span style="font-size:0.8rem;color:var(--text-muted);flex:1;text-align:center">${fcIdx+1} / ${motiList.length}</span><button class="btn btn-sm" onclick="fcGo(1)">Suiv. →</button><button class="btn btn-sm btn-purple" onclick="fcRand()">⇄</button></div><div class="fc-wrap" onclick="flipFC()"><div class="fc" id="fc-el"><div class="fc-face fc-front"><div class="fc-num">${m.num}. ${catL[m.cat]||m.cat}</div><div class="fc-heb">${m.heb}</div><div class="fc-translit">${m.translit}</div><button class="audio-btn pur" style="margin:7px auto 0" onclick="event.stopPropagation();speak('${e(hb)}')">▶ Écouter</button><div class="fc-hint">Cliquez pour voir →</div></div><div class="fc-face fc-back"><div class="fc-fr">${m.fr}</div><div class="fc-morph">${m.morph}</div>${m.racine&&m.racine!=='—'?'<div class="fc-family">Racine : '+m.racine+'</div>':''}<div class="fc-ex">${m.example[0]}<div class="fc-ex-fr">${m.example[1]}</div></div></div></div></div><div style="display:flex;gap:7px;justify-content:center;flex-wrap:wrap"><button class="btn btn-sm" onclick="fcGo(-1)">← Précédent</button><button class="btn btn-sm btn-purple" onclick="flipFC()">↩ Retourner</button><button class="btn btn-sm" onclick="fcGo(1)">Suivant →</button></div>`;
+}
+function flipFC(){fcFlipped=!fcFlipped;const el=document.getElementById('fc-el');if(el)el.classList.toggle('flipped',fcFlipped);}
+function fcGo(d){fcIdx=(fcIdx+d+motiList.length)%motiList.length;renderFC();}
+function fcRand(){fcIdx=0|Math.random()*motiList.length;renderFC();}
+
+// FAMILLES
+function renderFam(){
+  const p=document.getElementById('moti-fam-panel');
+  let h=`<div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap"><button class="btn btn-purple btn-sm" onclick="famAll()">▶ Lire tout</button><button class="btn btn-sm" onclick="speechSynthesis.cancel()">■ Stop</button></div><div class="fam-grid">`;
+  motiList.forEach(m=>{const hb=m.heb.split('/')[0].trim();const fh=m.forms.map(f=>`<div class="fam-form"><div class="fam-form-heb">${f.h}</div><div class="fam-form-lbl">${f.l}</div><button class="fam-aud" onclick="speak('${e(f.h.split('/')[0].trim())}')">▶</button></div>`).join('');h+=`<div class="fam-card"><div class="fam-header"><div class="fam-num">${m.num}.</div><div class="fam-main-heb">${m.heb}</div><div class="fam-main-fr">${m.fr}</div>${m.racine&&m.racine!=='—'?'<div class="fam-racine">'+m.racine+'</div>':''}<button class="fam-aud" style="margin-left:auto" onclick="speak('${e(hb)}')">▶</button></div><div class="fam-forms">${fh}</div><div class="fam-ex">${m.example[0]}<div class="fam-ex-fr">${m.example[1]}</div></div></div>`;});
+  h+='</div>';p.innerHTML=h;
+}
+async function famAll(){speechSynthesis.cancel();for(const m of motiList){await speak(m.heb.split('/')[0].trim(),0.8);await new Promise(r=>setTimeout(r,450));for(const f of m.forms){await speak(f.h.split('/')[0].trim(),0.8);await new Promise(r=>setTimeout(r,320));}await new Promise(r=>setTimeout(r,650));}}
+
+// MOTI QUIZ
+const MQR=13;
+function startMQ(){mqQ=shuffle([...motiList]);mqI=0;mqSc=0;mqStr=0;mqCorr=0;renderMQ();}
+function renderMQ(){
+  const p=document.getElementById('moti-quiz-panel');if(mqI>=MQR){renderMQOver();return;}
+  const m=mqQ[mqI],pct=0|mqI/MQR*100,mode=mqI%2,hb=m.heb.split('/')[0].trim();
+  let h=`<div class="mq-score-row"><div class="mq-pill">Score<span>${mqSc}</span></div><div class="mq-pill">Série<span>${mqStr}</span></div><div class="mq-pill">Q<span>${mqI+1}/${MQR}</span></div></div><div class="mq-prog"><div class="mq-prog-fill" style="width:${pct}%"></div></div>`;
+  if(mode===0){
+    const ds=shuffle(motiList.filter(x=>x.fr!==m.fr)).slice(0,3),cs=shuffle([m,...ds]);
+    h+=`<div class="mq-card"><div class="q-mode purple">Quelle est la traduction française ?</div><div style="font-family:'Frank Ruhl Libre',serif;font-size:1.9rem;color:var(--purple-light);text-align:center;direction:rtl;margin:9px 0">${m.heb}</div><div style="text-align:center;font-size:0.78rem;color:var(--text-muted);font-style:italic;margin-bottom:7px">${m.translit}</div><button class="audio-btn pur" id="mqa" onclick="mqSpk('${e(hb)}')">▶ Écouter</button></div><div class="choices-grid">`;
+    cs.forEach(c=>{h+=`<div class="choice pur-choice" onclick="checkMQfr('${e(c.fr)}','${e(m.fr)}')" style="font-size:0.85rem;font-family:'DM Sans',sans-serif;direction:ltr">${c.fr}</div>`;});
+    h+=`</div><div id="mqfb"></div><div class="game-actions"><button class="btn btn-sm" onclick="mqSkip()">Passer →</button></div>`;
+    p.innerHTML=h;setTimeout(()=>mqSpk(hb),300);
+  } else {
+    const ds=shuffle(motiList.filter(x=>x.heb!==m.heb)).slice(0,3),cs=shuffle([m,...ds]);
+    h+=`<div class="mq-card"><div class="q-mode purple">Quel est le mot hébreu ?</div><div style="font-size:1.15rem;font-weight:500;text-align:center;color:var(--text);margin:9px 0">${m.fr}</div></div><div class="choices-grid">`;
+    cs.forEach(c=>{h+=`<div class="choice pur-choice" onclick="checkMQheb('${e(c.heb)}','${e(m.heb)}')" style="font-family:'Frank Ruhl Libre',serif;font-size:1.1rem;direction:rtl">${c.heb}</div>`;});
+    h+=`</div><div id="mqfb"></div><div class="game-actions"><button class="btn btn-sm" onclick="mqSkip()">Passer →</button></div>`;
+    p.innerHTML=h;
+  }
+}
+function mqSpk(h){const b=document.getElementById('mqa');if(b)b.classList.add('playing');speak(h).then(()=>{if(b)b.classList.remove('playing');});}
+function checkMQfr(chosen,correct){_mqCheck(chosen,correct,'fr');}
+function checkMQheb(chosen,correct){_mqCheck(chosen,correct,'heb');}
+function _mqCheck(chosen,correct,type){
+  document.querySelectorAll('#moti-quiz-panel .choice').forEach(el=>{el.onclick=null;const t=el.textContent.trim();if(t===correct)el.className='choice correct-choice';else if(t===chosen&&chosen!==correct)el.className='choice wrong-choice';});
+  const ok=chosen===correct,fb=document.getElementById('mqfb');fb.className='feedback '+(ok?'correct':'wrong');fb.textContent=ok?'✓ Bravo !':'✗ Pas cette fois.';
+  if(ok){mqSc+=10;mqStr++;mqCorr++;}else mqStr=0;
+  setTimeout(()=>{mqI++;renderMQ();},1800);
+}
+function mqSkip(){mqI++;renderMQ();}
+function renderMQOver(){
+  const pct=0|mqCorr/MQR*100;let m='📚';if(pct>=90)m='🏆';else if(pct>=70)m='🥇';else if(pct>=50)m='🥈';
+  document.getElementById('moti-quiz-panel').innerHTML=`<div class="game-over"><div class="medal">${m}</div><div style="font-family:'Playfair Display',serif;font-size:0.9rem;color:var(--text-muted);letter-spacing:0.2em;text-transform:uppercase">Score liste מוטי</div><div class="big-score purple">${mqSc}</div><div class="stats-row"><div class="stat-box"><div class="sv purple">${mqCorr}/${MQR}</div><div class="sl">Corrects</div></div><div class="stat-box"><div class="sv purple">${pct}%</div><div class="sl">Réussite</div></div></div><div class="game-actions" style="justify-content:center;margin-top:9px"><button class="btn btn-purple" onclick="startMQ()">↺ Rejouer</button><button class="btn btn-sm" onclick="switchMotiTab('fc')">🃏 Flashcards</button><button class="btn btn-sm" onclick="switchMotiTab('fam')">🌿 Familles</button></div></div>`;
+}
+
+// MOTI LISTEN
+function renderMListen(){
+  const p=document.getElementById('moti-ecoute-panel');
+  let h=`<div class="listen-controls"><button class="btn btn-purple btn-sm" onclick="mliAll()">▶ Lire tout</button><button class="btn btn-sm" onclick="mliStopFn()">■ Stop</button><button class="btn btn-sm" onclick="mliResetFn()">↺ Reset</button><div class="speed-ctl"><label>Vitesse :</label><select id="mliSpd"><option value="0.6">Lente</option><option value="0.8" selected>Normale</option></select></div></div>`;
+  h+=`<div class="pb-text" id="mliPbT">0 / ${motiList.length} écoutés</div><div class="prog-bar" style="margin-bottom:13px"><div class="prog-fill purple" id="mliPbF" style="width:0%"></div></div><div class="listen-list" id="mliList">`;
+  motiList.forEach((m,i)=>{h+=`<div class="listen-item" id="mli-${i}" onclick="mliOne(${i})"><div style="font-size:0.68rem;color:var(--text-muted);text-align:center">${String(i+1).padStart(2,'0')}</div><div><div class="mli-heb">${m.heb}</div><div class="li-fr">${m.fr} · <em>${m.translit}</em></div></div><button class="li-btn" onclick="event.stopPropagation();mliOne(${i})">▶</button></div>`;});
+  h+='</div>';p.innerHTML=h;mliUpdPb();
+}
+function mliSet(i,s){const el=document.getElementById('mli-'+i);if(!el)return;const b=el.querySelector('.li-btn');el.className='listen-item'+(s==='playing'?' playing':s==='played'?' played':'');b.textContent=s==='playing'?'♪':s==='played'?'✓':'▶';}
+function mliUpdPb(){const c=mliPlayed.size;const pf=document.getElementById('mliPbF'),pt=document.getElementById('mliPbT');if(pf)pf.style.width=(c/motiList.length*100)+'%';if(pt)pt.textContent=`${c} / ${motiList.length} écoutés`;}
+async function mliOne(i){speechSynthesis.cancel();mliSet(i,'playing');const spd=parseFloat(document.getElementById('mliSpd')?.value||0.8);await speak(motiList[i].heb.split('/')[0].trim(),spd);mliPlayed.add(i);mliSet(i,'played');mliUpdPb();}
+async function mliAll(){if(mliPlaying)return;mliPlaying=true;mliStop=false;const spd=parseFloat(document.getElementById('mliSpd')?.value||0.8);for(let i=0;i<motiList.length;i++){if(mliStop)break;mliSet(i,'playing');document.getElementById('mli-'+i)?.scrollIntoView({behavior:'smooth',block:'nearest'});await speak(motiList[i].heb.split('/')[0].trim(),spd);if(!mliStop){mliPlayed.add(i);mliSet(i,'played');mliUpdPb();}await new Promise(r=>setTimeout(r,580));}mliPlaying=false;}
+function mliStopFn(){mliStop=true;mliPlaying=false;speechSynthesis.cancel();motiList.forEach((_,i)=>mliSet(i,mliPlayed.has(i)?'played':''));}
+function mliResetFn(){mliStopFn();mliPlayed.clear();motiList.forEach((_,i)=>mliSet(i,''));mliUpdPb();}
+
+// ===================== INIT =====================
+window.addEventListener('load',()=>{
+  startGame();
+  buildListenPage();
+  buildLexicon();
+  buildSongPage();
+  buildVideoWordList();
+  renderFC();
+  // Auto-init tile pool when game-content changes
+  new MutationObserver(()=>{const tp=document.getElementById('tp');if(tp&&tp.children.length===0&&window._ts)initPool();})
+    .observe(document.getElementById('game-content'),{childList:true});
+});
+</script>
+</body>
+</html>
